@@ -1,0 +1,16 @@
+{
+  "name": "Cronistoria",
+  "short_name": "Cronistoria",
+  "description": "Cronistoria delle ricezioni del negozio",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#3643ba",
+  "theme_color": "#3643ba",
+  "icons": [
+    { "src": "icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

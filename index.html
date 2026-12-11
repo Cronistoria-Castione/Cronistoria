@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cronistoria</title>
+<meta name="theme-color" content="#3643ba">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root { --blu: #3643ba; --verde: #7affa6; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: var(--blu); color: #fff;
+         display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px 16px; text-align: center; }
+  .box { max-width: 380px; width: 100%; }
+  img { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  h1 { font-size: 24px; margin: 18px 0 6px; }
+  p { margin: 0 0 18px; opacity: .9; line-height: 1.45; }
+  .btn { display: inline-block; background: #fff; color: var(--blu); font-weight: 700; text-decoration: none; border: 0;
+         border-radius: 12px; padding: 13px 22px; font-size: 16px; cursor: pointer; margin: 4px; }
+  .btn.sec { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.7); }
+  .guida { text-align: left; background: rgba(255,255,255,.1); border-radius: 14px; padding: 14px 16px; margin-top: 18px; font-size: 14px; line-height: 1.5; }
+  .guida b { color: var(--verde); }
+  .nascosto { display: none; }
+</style>
+</head>
+<body>
+<div class="box">
+  <img src="icona-192.png" alt="">
+  <h1>Cronistoria</h1>
+
+  <!-- mostrato quando si apre l'app installata: va subito alla webapp -->
+  <div id="apertura" class="nascosto"><p>Apertura in corso…</p></div>
+
+  <!-- mostrato quando si apre il link nel browser: si può installare l'app -->
+  <div id="pagina" class="nascosto">
+    <p>Cronistoria delle ricezioni del negozio.</p>
+    <a class="btn" id="vai" href="#">Apri la cronistoria</a>
+    <button class="btn sec nascosto" id="installa">Installa l'app</button>
+    <div class="guida" id="guida">
+      Per averla tra le app del telefono:<br>
+      <b>Chrome</b>: menu ⋮ → <b>Aggiungi a schermata Home</b> (o "Installa app").<br>
+      <b>Samsung Internet</b>: menu ☰ → <b>Aggiungi pagina a</b> → <b>Schermata Home</b>.<br>
+      <b>iPhone (Safari)</b>: tasto Condividi → <b>Aggiungi alla schermata Home</b>.
+    </div>
+  </div>
+</div>
+
+<script>
+// ====== UNICA COSA DA MODIFICARE: il link della webapp (quello che finisce con /exec) ======
+const WEBAPP = 'INCOLLA_QUI_IL_LINK_DELLA_WEBAPP';
+// ============================================================================================
+
+const installata = window.matchMedia('(display-mode: standalone)').matches ||
+                   window.matchMedia('(display-mode: fullscreen)').matches || window.navigator.standalone === true;
+document.getElementById('vai').href = WEBAPP;
+
+if (installata) {
+  // aperta dall'icona sul telefono: va direttamente alla cronistoria
+  document.getElementById('apertura').classList.remove('nascosto');
+  window.location.replace(WEBAPP);
+} else {
+  document.getElementById('pagina').classList.remove('nascosto');
+}
+
+// pulsante "Installa l'app" (compare solo nei browser che lo permettono)
+let richiesta = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); richiesta = e;
+  document.getElementById('installa').classList.remove('nascosto');
+});
+document.getElementById('installa').addEventListener('click', () => {
+  if (!richiesta) return;
+  richiesta.prompt();
+  richiesta.userChoice.then(() => { richiesta = null; document.getElementById('installa').classList.add('nascosto'); });
+});
+
+// necessario perché il telefono la consideri un'app installabile
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
