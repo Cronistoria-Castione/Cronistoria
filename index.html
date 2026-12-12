@@ -11,11 +11,11 @@
 <style>
   :root { --blu: #3643ba; --verde: #7affa6; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; min-height: 100%; }
-  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: var(--blu); color: #fff;
-         display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px 16px; text-align: center; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: var(--blu); color: #fff; }
+  .centro { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px 16px; text-align: center; }
   .box { max-width: 380px; width: 100%; }
-  img { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .box img { width: 112px; height: 112px; border-radius: 26px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
   h1 { font-size: 24px; margin: 18px 0 6px; }
   p { margin: 0 0 18px; opacity: .9; line-height: 1.45; }
   .btn { display: inline-block; background: #fff; color: var(--blu); font-weight: 700; text-decoration: none; border: 0;
@@ -23,46 +23,62 @@
   .btn.sec { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.7); }
   .guida { text-align: left; background: rgba(255,255,255,.1); border-radius: 14px; padding: 14px 16px; margin-top: 18px; font-size: 14px; line-height: 1.5; }
   .guida b { color: var(--verde); }
-  .nascosto { display: none; }
+  .nascosto { display: none !important; }
+  /* cronistoria dentro la pagina (pc e Chromebook) */
+  #cornice { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #f4f5f9; }
+  #fuori { position: fixed; left: 12px; bottom: 12px; z-index: 5; width: 34px; height: 34px; border-radius: 50%;
+           background: rgba(54,67,186,.85); color: #fff; display: grid; place-items: center; text-decoration: none;
+           box-shadow: 0 3px 10px rgba(0,0,0,.25); opacity: .55; transition: opacity .2s; }
+  #fuori:hover { opacity: 1; }
 </style>
+<script src="config.js"></script>
 </head>
 <body>
-<div class="box">
-  <img src="icona-192.png" alt="">
-  <h1>Cronistoria</h1>
 
-  <!-- mostrato quando si apre l'app installata: va subito alla webapp -->
-  <div id="apertura" class="nascosto"><p>Apertura in corso…</p></div>
-
-  <!-- mostrato quando si apre il link nel browser: si può installare l'app -->
-  <div id="pagina" class="nascosto">
+<!-- telefono: pagina con le istruzioni di installazione -->
+<div id="pagina" class="centro nascosto">
+  <div class="box">
+    <img src="icona-192.png" alt="">
+    <h1>Cronistoria</h1>
     <p>Cronistoria delle ricezioni del negozio.</p>
     <a class="btn" id="vai" href="#">Apri la cronistoria</a>
     <button class="btn sec nascosto" id="installa">Installa l'app</button>
-    <div class="guida" id="guida">
+    <div class="guida">
       Per averla tra le app del telefono:<br>
       <b>Chrome</b>: menu ⋮ → <b>Aggiungi a schermata Home</b> (o "Installa app").<br>
-      <b>Samsung Internet</b>: menu ☰ → <b>Aggiungi pagina a</b> → <b>Schermata Home</b>.<br>
-      <b>iPhone (Safari)</b>: tasto Condividi → <b>Aggiungi alla schermata Home</b>.
+      <b>Samsung Internet</b>: menu ☰ → <b>Aggiungi pagina a</b> → <b>Schermata Home</b>.
     </div>
   </div>
 </div>
 
-<script>
-// ====== UNICA COSA DA MODIFICARE: il link della webapp (quello che finisce con /exec) ======
-const WEBAPP = 'https://script.google.com/a/macros/decathlon.com/s/AKfycbw1DVOxrAfwgVPlX7823a9BcYAXU8ebZaA-aKrzLKp29n8cuh2Pf6jiID66W2bDfl-Mag/exec';
-// ============================================================================================
+<!-- app installata: si va subito alla cronistoria -->
+<div id="apertura" class="centro nascosto"><div class="box"><img src="icona-192.png" alt=""><p style="margin-top:18px">Apertura in corso…</p></div></div>
 
+<!-- pc e Chromebook: la cronistoria dentro questa scheda, così restano la nostra icona e il titolo -->
+<iframe id="cornice" class="nascosto" title="Cronistoria" allow="clipboard-read; clipboard-write"></iframe>
+<a id="fuori" class="nascosto" href="#" target="_top" title="Se la pagina resta vuota o chiede l'accesso, aprila da qui">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7"/><path d="M10 14L21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>
+</a>
+
+<script>
 const installata = window.matchMedia('(display-mode: standalone)').matches ||
                    window.matchMedia('(display-mode: fullscreen)').matches || window.navigator.standalone === true;
+const conMouse = window.matchMedia('(pointer: fine)').matches;          // pc e Chromebook
+const chiediGuida = new URLSearchParams(location.search).has('guida');  // ...github.io/Cronistoria/?guida mostra sempre le istruzioni
+const mostra = id => document.getElementById(id).classList.remove('nascosto');
+
 document.getElementById('vai').href = WEBAPP;
+document.getElementById('fuori').href = WEBAPP;
 
 if (installata) {
-  // aperta dall'icona sul telefono: va direttamente alla cronistoria
-  document.getElementById('apertura').classList.remove('nascosto');
+  mostra('apertura');
   window.location.replace(WEBAPP);
+} else if (conMouse && !chiediGuida) {
+  const f = document.getElementById('cornice');
+  f.src = WEBAPP;
+  mostra('cornice'); mostra('fuori');
 } else {
-  document.getElementById('pagina').classList.remove('nascosto');
+  mostra('pagina');
 }
 
 // pulsante "Installa l'app" (compare solo nei browser che lo permettono)
@@ -77,7 +93,6 @@ document.getElementById('installa').addEventListener('click', () => {
   richiesta.userChoice.then(() => { richiesta = null; document.getElementById('installa').classList.add('nascosto'); });
 });
 
-// necessario perché il telefono la consideri un'app installabile
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
