@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cronistoria</title>
 <meta name="theme-color" content="#3643ba">
+<!-- chiede ai motori di ricerca di non mostrare questa pagina nei risultati -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -55,7 +56,7 @@
 <div id="apertura" class="centro nascosto"><div class="box"><img src="icona-192.png" alt=""><p style="margin-top:18px">Apertura in corso…</p></div></div>
 
 <!-- pc e Chromebook: la cronistoria dentro questa scheda, così restano la nostra icona e il titolo -->
-<iframe id="cornice" class="nascosto" title="Cronistoria" allow="clipboard-read; clipboard-write"></iframe>
+<!-- la cornice viene creata dallo script a ogni apertura (vedi sotto) -->
 <a id="fuori" class="nascosto" href="#" target="_top" title="Se la pagina resta vuota o chiede l'accesso, aprila da qui">
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7"/><path d="M10 14L21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>
 </a>
@@ -74,9 +75,16 @@ if (installata) {
   mostra('apertura');
   window.location.replace(WEBAPP);
 } else if (conMouse && !chiediGuida) {
-  const f = document.getElementById('cornice');
-  f.src = WEBAPP;
-  mostra('cornice'); mostra('fuori');
+  // La cornice si crea qui e non nell'HTML: così, quando Chrome riapre le schede
+  // dopo la chiusura, non prova a ripristinare la vecchia sessione di Google
+  // (che è scaduta e dà "401. Errore") ma carica la cronistoria da capo.
+  const f = document.createElement('iframe');
+  f.id = 'cornice';
+  f.title = 'Cronistoria';
+  f.allow = 'clipboard-read; clipboard-write';
+  f.src = WEBAPP + (WEBAPP.includes('?') ? '&' : '?') + 'v=' + Date.now();
+  document.body.prepend(f);
+  mostra('fuori');
 } else {
   mostra('pagina');
 }
