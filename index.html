@@ -104,7 +104,9 @@ if (installata) {
   window.addEventListener('message', e => {
     let host = '';
     try { host = new URL(e.origin).hostname; } catch (err) {}
-    if (e.data && e.data.cronistoria === 'pronta' && /\.googleusercontent\.com$/.test(host)) {
+    if (!/\.googleusercontent\.com$/.test(host) || !e.data) return;
+    if (e.data.cronistoria === 'ricarica') { location.reload(); return; }   // nuova versione della cronistoria
+    if (e.data.cronistoria === 'pronta') {
       pronta = true;
       document.getElementById('accesso').classList.add('nascosto');
     }
