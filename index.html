@@ -64,11 +64,11 @@
 <!-- la cornice viene creata dallo script a ogni apertura (vedi sotto) -->
 <div id="accesso" class="nascosto">
   <b>La cronistoria non si apre?</b>
-  A volte Google chiede di accedere di nuovo con l'account aziendale, e dentro questa pagina non ci riesce.
-  Aprila una volta da qui, accedi, poi torna pure ad usare questo link.
-  <div><a class="btn" id="accedi" href="#" target="_top">Apri e accedi</a><button class="btn sec" onclick="location.reload()">Riprova</button></div>
+  A volte Google chiede di accedere di nuovo con l'account aziendale. Premi il pulsante e accedi nella finestra che si apre:
+  questa pagina si aggiorna da sola.
+  <div><a class="btn" id="accedi" href="#" target="_blank">Accedi</a><button class="btn sec" onclick="location.reload()">Riprova</button></div>
 </div>
-<a id="fuori" class="nascosto" href="#" target="_top" title="Se la pagina resta vuota o chiede l'accesso, aprila da qui">
+<a id="fuori" class="nascosto" href="#" target="_blank" title="Se la pagina resta vuota o chiede l'accesso, aprila da qui">
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7"/><path d="M10 14L21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>
 </a>
 
@@ -93,14 +93,33 @@ if (installata) {
   f.id = 'cornice';
   f.title = 'Cronistoria';
   f.allow = 'clipboard-read; clipboard-write';
-  f.src = WEBAPP + (WEBAPP.includes('?') ? '&' : '?') + 'v=' + Date.now();
+  let ultimoCarico = 0;
+  const carica = () => { ultimoCarico = Date.now(); f.src = WEBAPP + (WEBAPP.includes('?') ? '&' : '?') + 'v=' + ultimoCarico; };
+  carica();
   document.body.prepend(f);
   mostra('fuori');
   // la cronistoria, quando è caricata, manda un segnale a questa pagina.
   // Se dopo 10 secondi il segnale non è arrivato, di solito Google sta chiedendo di accedere di nuovo:
-  // si mostra un avviso con il pulsante per aprirla fuori dalla cornice, dove l'accesso funziona.
-  document.getElementById('accedi').href = WEBAPP;
-  let pronta = false;
+  // si mostra un avviso con il pulsante per accedere in una finestra a parte. Questa scheda resta qui (con la nostra
+  // icona) e ricarica la cronistoria da sola: quando si torna su questa pagina e, nel frattempo, ogni 15 secondi.
+  let pronta = false, finestra = null, attesa = null;
+  const riprova = () => { if (!pronta && Date.now() - ultimoCarico > 5000) carica(); };
+  const inAttesa = () => {
+    clearInterval(attesa);
+    const da = Date.now();
+    attesa = setInterval(() => {
+      if (pronta || Date.now() - da > 300000) { clearInterval(attesa); return; }   // al massimo 5 minuti
+      if (Date.now() - ultimoCarico > 14000) carica();
+    }, 1000);
+    window.addEventListener('focus', riprova);
+  };
+  const accedi = document.getElementById('accedi');
+  accedi.href = WEBAPP;
+  accedi.addEventListener('click', e => {
+    finestra = window.open(WEBAPP, 'accesso_cronistoria', 'width=520,height=700');
+    if (finestra) e.preventDefault();   // finestra bloccata dal browser: il link si apre in una scheda nuova
+    inAttesa();
+  });
   window.addEventListener('message', e => {
     let host = '';
     try { host = new URL(e.origin).hostname; } catch (err) {}
@@ -108,6 +127,8 @@ if (installata) {
     if (e.data.cronistoria === 'ricarica') { location.reload(); return; }   // nuova versione della cronistoria
     if (e.data.cronistoria === 'pronta') {
       pronta = true;
+      clearInterval(attesa); window.removeEventListener('focus', riprova);
+      try { if (finestra) finestra.close(); } catch (err) {}
       document.getElementById('accesso').classList.add('nascosto');
     }
   });
